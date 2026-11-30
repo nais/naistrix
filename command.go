@@ -267,14 +267,18 @@ func (c *Command) cobraShort() string {
 }
 
 // cobraLong generates the long description for the cobra.Command.
-func (c *Command) cobraLong() string {
+func (c *Command) cobraLong(commandPath string) string {
 	description := strings.TrimSpace(c.Description)
 
 	if c.Deprecated != nil {
 		description = strings.TrimSpace("This command is deprecated and will be removed in a future release\n\n" + description)
 	}
 
-	return strings.TrimSpace(c.cobraShort() + "\n\n" + description)
+	long := strings.TrimSpace(c.cobraShort() + "\n\n" + description)
+	if wizard := c.wizardDescription(commandPath); wizard != "" {
+		long += "\n\nInteractive wizard:\n  " + wizard
+	}
+	return long
 }
 
 // cobraRun wraps the RunFunc of the command into a function that can be used by the underlying cobra.Command.
@@ -471,7 +475,7 @@ func (c *Command) init(cmd string, out *OutputWriter, usageTemplate string, conf
 		Aliases:           c.Aliases,
 		Use:               c.cobraUse(),
 		Short:             c.cobraShort(),
-		Long:              c.cobraLong(),
+		Long:              c.cobraLong(cmd),
 		GroupID:           c.Group,
 		RunE:              c.cobraRun(out, registry),
 		ValidArgsFunction: registry.wrapArgumentCompletion(c.autocomplete()),

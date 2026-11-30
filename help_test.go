@@ -18,6 +18,7 @@ func TestHelpFormatting(t *testing.T) {
 			{"help"},
 			{"parent", "--help"},
 			{"parent", "child", "--help"},
+			{"parent", "c", "--help"},
 			{"help", "parent", "child"},
 			{"child-alias", "--help"},
 			{"defaults", "--help"},
@@ -48,6 +49,7 @@ func TestHelpFormatting(t *testing.T) {
 				}
 				child := &naistrix.Command{
 					Name:            "child",
+					Aliases:         []string{"c"},
 					TopLevelAliases: []string{"child-alias"},
 					Title:           "A <info>child</info> command.",
 					Description: strings.TrimSpace(heredoc.Doc(`
@@ -63,6 +65,10 @@ func TestHelpFormatting(t *testing.T) {
 					Flags: &struct {
 						Team string `usage:"Choose a <info>team</info>."`
 					}{},
+					WizardFunc: func(context.Context, *naistrix.OutputWriter) ([]string, error) {
+						t.Error("help and generated docs must not run the wizard")
+						return nil, nil
+					},
 					RunFunc: completionMustNotRun(t),
 				}
 				if err := app.AddCommand(&naistrix.Command{
@@ -87,7 +93,14 @@ func TestHelpFormatting(t *testing.T) {
 				if noColors && strings.Contains(got, "\x1b[") {
 					t.Errorf("--no-colors help contains ANSI escape sequences: %q", got)
 				}
-				if args[0] == "parent" && len(args) > 2 || args[0] == "help" && len(args) > 1 {
+				childHelp := args[0] == "parent" && len(args) > 2 || args[0] == "help" && len(args) > 1 || args[0] == "child-alias"
+				if strings.Contains(got, "Interactive wizard:") != childHelp {
+					t.Errorf("unexpected wizard section in help (want present: %v):\n%s", childHelp, got)
+				}
+				if childHelp {
+					if noColors && !strings.Contains(got, "Run test parent child in an interactive terminal") {
+						t.Errorf("help is missing the wizard invocation:\n%s", got)
+					}
 					for _, want := range []string{"Use --team <team>.", "Be careful.", "Something failed.", "First line.\nSecond line.", "Keep <env> visible.", "Choose a team."} {
 						if !strings.Contains(got, want) {
 							t.Errorf("missing %q in help:\n%s", want, got)
@@ -102,6 +115,12 @@ func TestHelpFormatting(t *testing.T) {
 				content := readFile(t, filepath.Join(dir, "test_parent_child.md"))
 				if !strings.Contains(content, "Use `--team <team>`.") || !strings.Contains(content, "**Be careful.**") {
 					t.Errorf("help rendering changed generated documentation:\n%s", content)
+				}
+				if !strings.Contains(content, "## Interactive wizard\n\nRun `test parent child` in an interactive terminal") {
+					t.Errorf("generated documentation is missing the wizard section:\n%s", content)
+				}
+				if content := readFile(t, filepath.Join(dir, "test_parent.md")); strings.Contains(content, "## Interactive wizard") {
+					t.Errorf("generated documentation for parent contains a wizard section:\n%s", content)
 				}
 			})
 		}

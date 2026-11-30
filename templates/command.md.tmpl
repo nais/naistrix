@@ -21,6 +21,12 @@ has_children: true
 {{- end }}
 
 {{ .Description | markdown }}
+{{- if .Wizard }}
+
+## Interactive wizard
+
+{{ .Wizard | markdown }}
+{{- end }}
 {{- if len .SubCommands }}
 ## Available commands
 {{- range .SubCommands }}

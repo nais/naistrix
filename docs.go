@@ -68,6 +68,9 @@ type commandTemplateData struct {
 	// Description is a longer description of the command.
 	Description string
 
+	// Wizard describes how to start the interactive wizard, if available.
+	Wizard string
+
 	// Synopsis is the commands "useline".
 	Synopsis string
 
@@ -239,10 +242,12 @@ func generateDocsForCommand(cmd *Command, root *os.Root, strict bool, ow *Output
 		synopsis = cmd.cobraCmd.UseLine()
 	}
 
+	commandPath := cmd.cobraCmd.CommandPath()
 	data := commandTemplateData{
-		Name:           cmd.cobraCmd.CommandPath(),
+		Name:           commandPath,
 		Aliases:        commandTemplateAliases(cmd),
 		Description:    cmd.Description,
+		Wizard:         cmd.wizardDescription(commandPath),
 		Synopsis:       synopsis,
 		Parent:         parent,
 		SubCommands:    commandTemplateSubCommands(cmd),

@@ -9,6 +9,13 @@ import (
 	"github.com/spf13/pflag"
 )
 
+func (c *Command) wizardDescription(commandPath string) string {
+	if c.WizardFunc == nil {
+		return ""
+	}
+	return fmt.Sprintf("Run <info>%s</info> in an interactive terminal to start the wizard. Leave out positional arguments and input flags.", commandPath)
+}
+
 func (r *commandRegistry) shouldRunWizard(cmd *cobra.Command, args []string) bool {
 	definition := r.commands[cmd]
 	if definition == nil || definition.WizardFunc == nil || len(args) != 0 || !argumentsInteractive(cmd.Context()) {

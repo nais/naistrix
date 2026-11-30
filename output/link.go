@@ -1,13 +1,17 @@
 package output
 
-import "github.com/savioxavier/termlink"
+import (
+	"github.com/pterm/pterm"
+	"github.com/savioxavier/termlink"
+)
 
 var supportsHyperlinks = termlink.SupportsHyperlinks
 
 // Link represents a terminal hyperlink.
 //
-// It renders as a clickable hyperlink when the terminal supports hyperlinks,
-// and falls back to rendering only the name when hyperlinks are not supported.
+// It renders as a clickable hyperlink when styling is enabled and the terminal
+// supports hyperlinks. Otherwise, such as with --no-colors or when output is
+// not a terminal, it renders only the name.
 type Link struct {
 	// Name is the display text for the link.
 	Name string `json:"name"`
@@ -29,7 +33,7 @@ func (l Link) String() string {
 		return l.Name
 	}
 
-	if supportsHyperlinks() {
+	if !pterm.RawOutput && supportsHyperlinks() {
 		return termlink.Link(l.Name, l.URL)
 	}
 

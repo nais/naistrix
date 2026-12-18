@@ -29,6 +29,21 @@ Aliases and deprecated-command replacements are handled within the original run
 and do not require another call to `Run`. Applications are not safe for concurrent
 use.
 
+### Export CLI documentation
+
+After registering commands and flags, call `app.Documentation()` to get a
+[`clidoc.Document`](clidoc/document.go). For example, to write JSON to `w`:
+
+```go
+func exportDocs(app *naistrix.Application, w io.Writer) error {
+    doc, err := app.Documentation()
+    if err != nil {
+        return err
+    }
+    return json.NewEncoder(w).Encode(doc)
+}
+```
+
 ## Local development
 
 ### Clone the repository:

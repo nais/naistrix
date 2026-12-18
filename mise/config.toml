@@ -1,6 +1,6 @@
 [tools]
 git-cliff = "2.14.2"
-go = "1.27.4"
+go = "1.27.5"
 golangci-lint = "2.15.0"
 vhs = "0.12.1"
 "conda:ffmpeg" = "9.1.0"

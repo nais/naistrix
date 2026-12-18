@@ -108,19 +108,25 @@ func TestHelpFormatting(t *testing.T) {
 					}
 				}
 				// Help rendering must not mutate the source used by generated documentation.
-				dir := t.TempDir()
-				if err := app.GenerateDocs(naistrix.GenerateDocsWithTargetDir(dir)); err != nil {
+				doc, err := app.Documentation()
+				if err != nil {
 					t.Fatal(err)
 				}
-				content := readFile(t, filepath.Join(dir, "test_parent_child.md"))
+				var content, wizard string
+				for _, parent := range doc.Commands {
+					if parent.Name == "parent" {
+						if parent.Wizard != "" {
+							t.Errorf("unexpected parent wizard: %s", parent.Wizard)
+						}
+						content = parent.Commands[0].Description
+						wizard = parent.Commands[0].Wizard
+					}
+				}
 				if !strings.Contains(content, "Use `--team <team>`.") || !strings.Contains(content, "**Be careful.**") {
 					t.Errorf("help rendering changed generated documentation:\n%s", content)
 				}
-				if !strings.Contains(content, "## Interactive wizard\n\nRun `test parent child` in an interactive terminal") {
-					t.Errorf("generated documentation is missing the wizard section:\n%s", content)
-				}
-				if content := readFile(t, filepath.Join(dir, "test_parent.md")); strings.Contains(content, "## Interactive wizard") {
-					t.Errorf("generated documentation for parent contains a wizard section:\n%s", content)
+				if !strings.Contains(wizard, "Run `test parent child` in an interactive terminal") {
+					t.Errorf("generated documentation is missing the wizard section:\n%s", wizard)
 				}
 			})
 		}

@@ -32,6 +32,7 @@ func (e *DeprecatedCommandError) Error() string {
 
 // DeprecatedCommand represents a command that has been deprecated.
 type DeprecatedCommand struct {
+	replacement     []string
 	replacementFunc DeprecatedCommandReplacementFunc
 }
 
@@ -51,11 +52,7 @@ type DeprecatedCommandReplacementFunc func(context.Context, *Arguments) []string
 // 2. For a command replacement with arguments and flags:
 // []string{"new-command", "arg", "--flag", "value"}
 func DeprecatedWithReplacement(args []string) *DeprecatedCommand {
-	return &DeprecatedCommand{
-		replacementFunc: func(context.Context, *Arguments) []string {
-			return args
-		},
-	}
+	return &DeprecatedCommand{replacement: args}
 }
 
 // DeprecatedWithReplacementFunc creates a [DeprecatedCommand] that specifies a replacement command using the provided

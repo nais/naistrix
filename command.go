@@ -317,7 +317,7 @@ func (c *Command) cobraRun(out *OutputWriter, registry *commandRegistry) func(*c
 		c.RunFunc = func(ctx context.Context, args *Arguments, out *OutputWriter) error {
 			warning := fmt.Sprintf("The command %q is deprecated and will be removed in a future release\n", c.Name)
 
-			var replacement []string
+			replacement := c.Deprecated.replacement
 			if c.Deprecated.replacementFunc != nil {
 				replacement = c.Deprecated.replacementFunc(ctx, args)
 			}

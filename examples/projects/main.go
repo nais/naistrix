@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 
@@ -99,10 +100,14 @@ func run(args []string) error {
 		return err
 	}
 	if len(args) > 0 && args[0] == "--generate-docs" {
-		if len(args) != 2 || args[1] == "" {
-			return fmt.Errorf("usage: projects --generate-docs DIRECTORY")
+		if len(args) != 1 {
+			return fmt.Errorf("usage: projects --generate-docs")
 		}
-		return app.GenerateDocs(naistrix.GenerateDocsWithTargetDir(args[1]))
+		doc, err := app.Documentation()
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(doc)
 	}
 	return app.Run(naistrix.RunWithArgs(args))
 }

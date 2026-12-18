@@ -62,7 +62,7 @@ require (
 	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/invopop/jsonschema v0.14.0 // indirect
-	github.com/klauspost/compress v1.19.0 // indirect
+	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/lithammer/fuzzysearch v1.1.9 // indirect
 	github.com/mattn/go-runewidth v0.0.32 // indirect
 	github.com/openai/openai-go/v3 v3.82.0 // indirect

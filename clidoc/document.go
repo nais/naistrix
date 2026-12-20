@@ -44,8 +44,26 @@ type Deprecation struct {
 
 // Argument describes a positional argument in declaration order.
 type Argument struct {
-	Name       string `json:"name"`
-	Repeatable bool   `json:"repeatable,omitempty"`
+	Name string `json:"name"`
+	// Description is Markdown, falling back to the static prompt when no description was supplied.
+	Description string `json:"description,omitempty"`
+	Repeatable  bool   `json:"repeatable,omitempty"`
+	// Sensitive indicates masked free-form input and redacted values in wizard previews.
+	// Static prompts and choices are public documentation even for sensitive arguments.
+	Sensitive bool `json:"sensitive,omitempty"`
+	// Prompt is the original static prompt, without the argument position or name prefix.
+	Prompt string `json:"prompt,omitempty"`
+	// DynamicPrompt indicates that the CLI computes the prompt at runtime.
+	DynamicPrompt bool `json:"dynamicPrompt,omitempty"`
+	// Choices lists static values in declaration order, preserving their spelling.
+	Choices []string `json:"choices,omitempty"`
+	// DynamicChoices indicates that the CLI computes the allowed values at runtime.
+	DynamicChoices bool `json:"dynamicChoices,omitempty"`
+	// ChoicesCaseInsensitive applies to both static and dynamic choices.
+	ChoicesCaseInsensitive bool `json:"choicesCaseInsensitive,omitempty"`
+	// AutoCompleteExtensions lists file extensions suggested by automatic completion, without leading dots.
+	// These are completion hints, not validation rules.
+	AutoCompleteExtensions []string `json:"autoCompleteExtensions,omitempty"`
 }
 
 // Flag names and shorthands omit leading dashes. Type is the pflag value type.

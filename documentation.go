@@ -67,7 +67,18 @@ func documentCommands(commands []*Command) ([]clidoc.Command, error) {
 		slices.Sort(c.Aliases)
 		slices.Sort(c.TopLevelAliases)
 		for _, arg := range cmd.Args {
-			c.Arguments = append(c.Arguments, clidoc.Argument{Name: arg.Name, Repeatable: arg.Repeatable})
+			c.Arguments = append(c.Arguments, clidoc.Argument{
+				Name:                   arg.Name,
+				Description:            docformat.Markdown(arg.description()),
+				Repeatable:             arg.Repeatable,
+				Sensitive:              arg.Sensitive,
+				Prompt:                 arg.Prompt,
+				DynamicPrompt:          arg.PromptFunc != nil,
+				Choices:                slices.Clone(arg.Choices),
+				DynamicChoices:         arg.ChoicesFunc != nil,
+				ChoicesCaseInsensitive: arg.ChoicesCaseInsensitive,
+				AutoCompleteExtensions: slices.Clone(arg.AutoCompleteExtensions),
+			})
 		}
 		for _, e := range cmd.Examples {
 			c.Examples = append(c.Examples, clidoc.Example{

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/MakeNowJust/heredoc/v2"
 	"github.com/nais/naistrix/input"
@@ -182,6 +183,37 @@ func (c *Command) cobraUse() string {
 	}
 
 	return cmd.String()
+}
+
+// argumentHelp uses only static metadata. Runtime prompts and choices may require authentication.
+func (c *Command) argumentHelp() string {
+	width := 0
+	for _, arg := range c.Args {
+		width = max(width, utf8.RuneCountInString(arg.Name))
+	}
+
+	var rows []string
+	for _, arg := range c.Args {
+		var lines []string
+		if description := arg.description(); description != "" {
+			lines = append(lines, strings.Split(description, "\n")...)
+		}
+		if len(arg.Choices) > 0 {
+			choices := "Allowed values: " + strings.Join(arg.Choices, ", ")
+			if arg.ChoicesCaseInsensitive {
+				choices += " (case-insensitive)"
+			}
+			lines = append(lines, choices)
+		}
+		if arg.Repeatable {
+			lines = append(lines, "Can be specified multiple times.")
+		}
+		if len(lines) > 0 {
+			text := strings.Join(lines, "\n"+strings.Repeat(" ", width+4))
+			rows = append(rows, fmt.Sprintf("  %-*s  %s", width, strings.ToUpper(arg.Name), text))
+		}
+	}
+	return strings.Join(rows, "\n")
 }
 
 // validateArgumentDefinitions checks argument configuration and installs runtime count and choice checks ahead of the

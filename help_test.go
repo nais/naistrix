@@ -11,6 +11,66 @@ import (
 	"github.com/nais/naistrix"
 )
 
+func TestArgumentHelp(t *testing.T) {
+	for _, args := range [][]string{{"deploy", "--help"}, {"help", "deploy"}, {"d", "--help"}, {"bare", "--help"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			var stdout bytes.Buffer
+			app, _, err := naistrix.NewApplication("test", "Example", "v1", naistrix.ApplicationWithWriter(&stdout))
+			if err != nil {
+				t.Fatal(err)
+			}
+			dynamic := naistrix.Argument{
+				Name: "team",
+				PromptFunc: func(context.Context, *naistrix.Arguments) (string, error) {
+					t.Fatal("help must not resolve prompts")
+					return "", nil
+				},
+				ChoicesFunc: func(context.Context, *naistrix.Arguments) ([]string, error) {
+					t.Fatal("help must not resolve choices")
+					return nil, nil
+				},
+			}
+			err = app.AddCommand(&naistrix.Command{
+				Name: "deploy", Aliases: []string{"d"}, Title: "Deploy", RunFunc: completionMustNotRun(t),
+				Args: []naistrix.Argument{
+					{Name: "mode", Description: "Choose a <info>mode</info>.\nKeep {{.Name}} literal.", Prompt: "Unused prompt", Choices: []string{"Test", "Live"}, ChoicesCaseInsensitive: true},
+					dynamic,
+					{Name: "files", Prompt: "File to <warn>deploy</warn>.", Repeatable: true},
+				},
+				Examples: []naistrix.CommandExample{{Description: "Deploy a file", Command: "Test dev app.yaml"}},
+			}, &naistrix.Command{Name: "bare", Title: "Bare", Args: []naistrix.Argument{dynamic}, RunFunc: completionMustNotRun(t)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			invocation := append([]string{"--no-colors", "--config", filepath.Join(t.TempDir(), "missing.yaml")}, args...)
+			if err := app.Run(naistrix.RunWithArgs(invocation)); err != nil {
+				t.Fatal(err)
+			}
+			got := stdout.String()
+			if args[0] == "bare" {
+				if strings.Contains(got, "Arguments:") || !strings.Contains(got, "test bare TEAM") {
+					t.Errorf("expected only the synopsis for an undocumented argument:\n%s", got)
+				}
+				return
+			}
+			want := `Usage:
+  test deploy MODE TEAM FILES [FILES...] [flags]
+
+Arguments:
+  MODE   Choose a mode.
+         Keep {{.Name}} literal.
+         Allowed values: Test, Live (case-insensitive)
+  FILES  File to deploy.
+         Can be specified multiple times.
+
+Aliases:`
+			if !strings.Contains(got, want) || !strings.Contains(got, "Examples:") || strings.Contains(got, "Unused prompt") {
+				t.Errorf("unexpected argument help:\n%s", got)
+			}
+		})
+	}
+}
+
 func TestHelpFormatting(t *testing.T) {
 	for _, noColors := range []bool{false, true} {
 		for _, args := range [][]string{

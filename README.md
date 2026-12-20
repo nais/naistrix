@@ -44,6 +44,19 @@ func exportDocs(app *naistrix.Application, w io.Writer) error {
 }
 ```
 
+Set `Argument.Description` to explain a positional argument in `--help` and
+generated documentation. Both use the static `Prompt` as a fallback. The
+**Arguments** section follows **Usage** and lists static choices, whether
+they accept any letter case, and which arguments you can repeat.
+
+The export also includes the static prompt separately. It records
+whether prompts and choices are dynamic without calling `PromptFunc` or
+`ChoicesFunc`.
+
+Treat static prompts and choices as public documentation. `Sensitive` masks
+user input and redacts wizard previews, but the export still includes the
+declared prompts and choices.
+
 ## Local development
 
 ### Clone the repository:

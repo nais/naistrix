@@ -275,6 +275,13 @@ func NewApplication(name, title, version string, opts ...ApplicationOptionFunc) 
 		writer := cmd.OutOrStdout()
 		cmd.SetOut(&buffer)
 		defer cmd.SetOut(writer)
+		// Supply the section only during help, so usage printed on errors stays concise and tag-free.
+		if command := app.registry.commands[cmd]; command != nil && len(command.Args) > 0 {
+			annotations := cmd.Annotations
+			cmd.Annotations = map[string]string{"naistrixArguments": command.argumentHelp()}
+			maps.Copy(cmd.Annotations, annotations)
+			defer func() { cmd.Annotations = annotations }()
+		}
 		help(cmd, args)
 
 		text := buffer.String()
@@ -323,7 +330,13 @@ func (a *Application) AddCommand(cmd *Command, cmds ...*Command) error {
 		return fmt.Errorf("the application contains duplicate commands and/or aliases: %q", d)
 	}
 
-	usageTemplate := a.rootCommand.UsageTemplate()
+	// Insert argument help after Cobra's usage lines, before aliases and examples.
+	const aliasesSection = "{{if gt (len .Aliases) 0}}"
+	const argumentsSection = `{{with .Annotations.naistrixArguments}}
+
+Arguments:
+{{.}}{{end}}`
+	usageTemplate := strings.Replace(a.rootCommand.UsageTemplate(), aliasesSection, argumentsSection+aliasesSection, 1)
 	aliases := make(topLevelAliases)
 
 	for _, c := range all {

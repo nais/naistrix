@@ -1,6 +1,7 @@
 package naistrix
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -37,6 +38,11 @@ var (
 type Argument struct {
 	// Name is the name of the argument, used for help output. This field is required.
 	Name string
+
+	// Description explains the argument in terminal help and generated documentation. Both fall back to
+	// [Argument.Prompt] when empty. Formatting tags work as in [Command.Description]. This field does not
+	// change interactive prompts or shell completion.
+	Description string
 
 	// Repeatable can be used for repeatable arguments. Only the last argument for a command can be repeatable.
 	Repeatable bool
@@ -85,6 +91,10 @@ type Argument struct {
 	// change interactive prompting. Mutually exclusive with [Argument.Choices] and [Argument.ChoicesFunc]. A command's
 	// explicit [Command.AutoCompleteFunc] overrides automatic file completion.
 	AutoCompleteExtensions []string
+}
+
+func (a Argument) description() string {
+	return cmp.Or(strings.TrimSpace(a.Description), strings.TrimSpace(a.Prompt))
 }
 
 // ArgumentChoicesFunc resolves allowed values for an argument using the command context and earlier resolved arguments.

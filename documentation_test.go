@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -52,7 +53,7 @@ func TestDocumentation(t *testing.T) {
 		!slices.Equal(c.Aliases, []string{"get", "show"}) || !slices.Equal(c.TopLevelAliases, []string{"apps"}) {
 		t.Errorf("unexpected command: %+v", c)
 	}
-	if !slices.Equal(c.Arguments, []clidoc.Argument{{Name: "team", Repeatable: true}}) ||
+	if !reflect.DeepEqual(c.Arguments, []clidoc.Argument{{Name: "team", Repeatable: true}}) ||
 		!slices.Equal(c.Examples, []clidoc.Example{{Description: "List apps", Command: "myapp app list team-a"}}) {
 		t.Errorf("unexpected arguments or examples: %+v", c)
 	}
@@ -63,6 +64,59 @@ func TestDocumentation(t *testing.T) {
 	c.Aliases[0] = "modified"
 	if !slices.Equal(aliases, []string{"show", "get"}) {
 		t.Error("documentation mutated the registered aliases")
+	}
+}
+
+func TestDocumentationArguments(t *testing.T) {
+	app, _, err := naistrix.NewApplication("myapp", "Example", "v1.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	choices := []string{"Test", "Live"}
+	extensions := []string{"yaml", "yml"}
+	err = app.AddCommand(&naistrix.Command{
+		Name: "apply", Title: "Apply", RunFunc: noop,
+		Args: []naistrix.Argument{
+			{Name: "mode", Description: "Select a <info>mode</info>", Prompt: "Choose mode", Choices: choices, ChoicesCaseInsensitive: true},
+			{Name: "token", Prompt: "Enter <token>", Sensitive: true},
+			{
+				Name: "team",
+				PromptFunc: func(context.Context, *naistrix.Arguments) (string, error) {
+					t.Fatal("documentation must not resolve prompts")
+					return "", nil
+				},
+				ChoicesFunc: func(context.Context, *naistrix.Arguments) ([]string, error) {
+					t.Fatal("documentation must not resolve choices")
+					return nil, nil
+				},
+			},
+			{Name: "file", AutoCompleteExtensions: extensions, Repeatable: true},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := app.Documentation()
+	if err != nil {
+		t.Fatal(err)
+	}
+	choices[0], extensions[0] = "changed", "changed"
+	data, err := json.Marshal(doc.Commands[0].Arguments)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []map[string]any
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := []map[string]any{
+		{"name": "mode", "description": "Select a `mode`", "prompt": "Choose mode", "choices": []any{"Test", "Live"}, "choicesCaseInsensitive": true},
+		{"name": "token", "description": "Enter &lt;token&gt;", "prompt": "Enter <token>", "sensitive": true},
+		{"name": "team", "dynamicPrompt": true, "dynamicChoices": true},
+		{"name": "file", "autoCompleteExtensions": []any{"yaml", "yml"}, "repeatable": true},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %s, want %+v", data, want)
 	}
 }
 

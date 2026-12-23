@@ -67,6 +67,10 @@ func defaultsCommand(commandName string, config *viper.Viper, definitions []Defa
 			Use <info>%[1]s list</info> to see configured values and documented settings. Other keys may also be set.
 			Use <info>%[1]s describe <key></info> to read detailed documentation for a setting.
 		`, commandName),
+		Examples: []CommandExample{
+			{Description: "List configured values and documented keys.", Command: "list"},
+			{Description: "Show the documentation for a key.", Command: "describe <key>"},
+		},
 		SubCommands: []*Command{
 			defaultsSet(config, definitions),
 			defaultsGet(commandName, config),
@@ -81,8 +85,8 @@ func defaultsSet(config *viper.Viper, definitions []DefaultDefinition) *Command 
 	return &Command{
 		Name: "set",
 		Args: []Argument{
-			{Name: "key"},
-			{Name: "value"},
+			{Name: "key", Description: "Name of the configuration key to set."},
+			{Name: "value", Description: "Value to store for this key."},
 		},
 		Title: "Set a configuration value.",
 		Description: strings.TrimSpace(heredoc.Doc(`
@@ -90,6 +94,10 @@ func defaultsSet(config *viper.Viper, definitions []DefaultDefinition) *Command 
 
 			Suggested keys include documented settings and existing configuration keys. Other keys may also be set.
 		`)),
+		Examples: []CommandExample{
+			{Description: "Set a default value.", Command: "<key> <value>"},
+			{Description: "Store a value that contains spaces.", Command: `<key> "a value with spaces"`},
+		},
 		AutoCompleteFunc: func(_ context.Context, args *Arguments, toComplete string) ([]string, string) {
 			if args.Len() > 0 {
 				return nil, ""
@@ -155,8 +163,16 @@ func defaultsGet(defaultsCommandName string, config *viper.Viper) *Command {
 		Title:       "Get one or more configuration values.",
 		Description: "Retrieve the configured value for each <info><key></info> from the configuration file.",
 		Args: []Argument{{
-			Name: "key", Repeatable: true, Prompt: "Select a configuration key", ChoicesFunc: configurationKeyChoices(config),
+			Name:        "key",
+			Description: "Name of the configuration key to look up.",
+			Repeatable:  true,
+			Prompt:      "Select a configuration key",
+			ChoicesFunc: configurationKeyChoices(config),
 		}},
+		Examples: []CommandExample{
+			{Description: "Show the configured value for a key.", Command: "<key>"},
+			{Description: "Show values for multiple keys.", Command: "<key1> <key2>"},
+		},
 		RunFunc: func(_ context.Context, args *Arguments, out *OutputWriter) error {
 			settings, err := configfile.ReadSettings(config.ConfigFileUsed())
 			if err != nil {
@@ -187,6 +203,9 @@ func defaultsList(defaultsCommandName string, config *viper.Viper, definitions [
 
 			<warn>Configured values reflect only the configuration file, not environment overrides or built-in flag defaults.</warn>
 		`)),
+		Examples: []CommandExample{
+			{Description: "List values from a specific configuration file.", Command: "--config ./config.yaml"},
+		},
 		RunFunc: func(_ context.Context, _ *Arguments, out *OutputWriter) error {
 			settings, err := configfile.ReadSettings(config.ConfigFileUsed())
 			if err != nil {
@@ -249,7 +268,10 @@ func defaultsDescribe(config *viper.Viper, definitions []DefaultDefinition) *Com
 			<warn>Configured values reflect only the configuration file, not environment overrides or built-in flag defaults.</warn>
 		`)),
 		Args: []Argument{{
-			Name: "key", Prompt: "Select a documented configuration key", ChoicesCaseInsensitive: true,
+			Name:                   "key",
+			Description:            "Name of the documented configuration key to describe.",
+			Prompt:                 "Select a documented configuration key",
+			ChoicesCaseInsensitive: true,
 			ChoicesFunc: func(context.Context, *Arguments) ([]string, error) {
 				keys := make([]string, len(definitions))
 				for i, definition := range definitions {
@@ -259,6 +281,9 @@ func defaultsDescribe(config *viper.Viper, definitions []DefaultDefinition) *Com
 				return keys, nil
 			},
 		}},
+		Examples: []CommandExample{
+			{Description: "Show a documented key's description and configured value.", Command: "<key>"},
+		},
 		AutoCompleteFunc: func(_ context.Context, args *Arguments, toComplete string) ([]string, string) {
 			if args.Len() > 0 {
 				return nil, ""
@@ -310,8 +335,16 @@ func defaultsUnset(config *viper.Viper) *Command {
 		Title:       "Unset one or more configuration values.",
 		Description: "Remove each <info><key></info> and its configured value from the configuration file.",
 		Args: []Argument{{
-			Name: "key", Repeatable: true, Prompt: "Select a configuration key", ChoicesFunc: configurationKeyChoices(config),
+			Name:        "key",
+			Description: "Name of the key to remove from the configuration file.",
+			Repeatable:  true,
+			Prompt:      "Select a configuration key",
+			ChoicesFunc: configurationKeyChoices(config),
 		}},
+		Examples: []CommandExample{
+			{Description: "Remove a configured value.", Command: "<key>"},
+			{Description: "Remove multiple configured values.", Command: "<key1> <key2>"},
+		},
 		RunFunc: func(_ context.Context, args *Arguments, out *OutputWriter) error {
 			settings, err := configfile.ReadSettings(config.ConfigFileUsed())
 			if err != nil {

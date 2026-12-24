@@ -89,7 +89,7 @@ func documentCommands(commands []*Command) ([]clidoc.Command, error) {
 		if len(cmd.SubCommands) == 0 {
 			c.Synopsis = cmd.cobraCmd.UseLine()
 		} else {
-			c.Synopsis = path + " <command>"
+			c.Synopsis = path + " COMMAND"
 			children, err := documentCommands(cmd.SubCommands)
 			if err != nil {
 				return nil, err

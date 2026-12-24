@@ -330,7 +330,7 @@ func (c *Command) cobraRun(out *OutputWriter, registry *commandRegistry) func(*c
 						%[1]w
 
 						Usage:
-						  %[2]s <command> [flags]
+						  %[2]s COMMAND [flags]
 
 						%[3]s
 

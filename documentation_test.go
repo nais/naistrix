@@ -44,11 +44,17 @@ func TestDocumentation(t *testing.T) {
 	if doc.Name != "myapp" || doc.SchemaVersion != 1 || len(doc.Commands) == 0 || doc.Commands[0].Name != "app" {
 		t.Fatalf("unexpected document: %+v", doc)
 	}
+	if got, want := doc.Commands[0].Synopsis, "myapp app COMMAND"; got != want {
+		t.Errorf("parent synopsis = %q, want %q", got, want)
+	}
 	children := doc.Commands[0].Commands
 	if len(children) != 2 || children[0].Name != "list" || children[0].Deprecation != nil || children[1].Deprecation == nil {
 		t.Fatalf("expected active and deprecated subcommands, got %+v", children)
 	}
 	c := children[0]
+	if got, want := c.Synopsis, "myapp app list TEAM [TEAM...] [flags]"; got != want {
+		t.Errorf("leaf synopsis = %q, want %q", got, want)
+	}
 	if c.FullName != "myapp app list" || c.Description != "List `apps` for &lt;team&gt;." ||
 		!slices.Equal(c.Aliases, []string{"get", "show"}) || !slices.Equal(c.TopLevelAliases, []string{"apps"}) {
 		t.Errorf("unexpected command: %+v", c)

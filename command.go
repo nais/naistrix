@@ -132,7 +132,8 @@ type CommandExample struct {
 	// Command is the command string to be used as an example. The command name itself will be automatically prepended
 	// to this string, and should not be included in the Command field.
 	//
-	// Example: "<arg> --flag value" will result in an example that looks like "nais command-name <arg> --flag value"
+	// Use uppercase placeholders to avoid shell redirection. For example, "ARG --flag VALUE" becomes
+	// "nais command-name ARG --flag VALUE".
 	Command string
 }
 

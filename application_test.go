@@ -421,6 +421,8 @@ func TestExecutedCommands(t *testing.T) {
 			t.Fatalf("expected error")
 		} else if contains := `unknown command "foo" for "app cmd sub1"`; !strings.Contains(err.Error(), contains) {
 			t.Fatalf("expected error message to contain %q, got: %q", contains, err.Error())
+		} else if !strings.Contains(err.Error(), "app cmd sub1 COMMAND [flags]") {
+			t.Fatalf("unexpected subcommand usage: %s", err)
 		}
 
 		if cmd := app.ExecutedCommand(); len(cmd) != 3 {
